@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "caph",
   "name": "Caph",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "width",
@@ -23,7 +25,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "detune",
@@ -34,7 +38,10 @@
         "minimum": 0,
         "maximum": 35
       },
-      "display": "ratio"
+      "slot": 2,
+      "unit": "ratio",
+      "caption": "valueWithUnit",
+      "precision": 1
     },
     {
       "id": "sweep",
@@ -45,7 +52,10 @@
         "minimum": -1,
         "maximum": 1
       },
-      "display": "bipolar"
+      "slot": 3,
+      "unit": "percent",
+      "caption": "valueWithUnit",
+      "sign": "always"
     }
   ],
   "presets": {
@@ -137,5 +147,30 @@
       "texts": 0,
       "palette": 16
     }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "shape",
+        false,
+        []
+      ],
+      [
+        "width",
+        false,
+        []
+      ],
+      [
+        "detune",
+        false,
+        []
+      ],
+      [
+        "sweep",
+        false,
+        []
+      ]
+    ],
+    "shift": []
   }
 }

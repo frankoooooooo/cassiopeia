@@ -25,24 +25,24 @@ inline void display_reset(DisplayState& state) {
     state.env = 0;
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     using namespace screen;
     using opxy::draw::clamp;
-    const i32 dt = clamp(input.elapsed, 0, 102);
+    const i32 dt = clamp(input.elapsed(), 0, 102);
     state.notes.update(input);
-    if (!state.started) state.serial = input.note_serial;
-    if (input.note_serial != state.serial) {
-        state.serial = input.note_serial;
-        if (!input.reduced_motion) state.env = opxy::q31::maximum;
+    if (!state.started) state.serial = input.noteSerial();
+    if (input.noteSerial() != state.serial) {
+        state.serial = input.noteSerial();
+        if (!input.reducedMotion()) state.env = opxy::q31::maximum;
     }
     state.env -= (state.env >> 9) * dt;
     if (state.env < 0) state.env = 0;
 
     // The front slot: the bent wave at each column's centre, and which cycle of the bent phase it is in.
-    const auto slot = [&](u32 c) { return input.slots[c] < 0 ? 0 : input.slots[c] >> 16; };
-    const i32 formant = cz::swept(slot(c_formant), input.slots[c_sweep] < 0 ? 0 : input.slots[c_sweep], state.env);
+    const auto slot = [&](u32 c) { return input.slots()[c] < 0 ? 0 : input.slots()[c] >> 16; };
+    const i32 formant = cz::swept(slot(c_formant), input.slots()[c_sweep] < 0 ? 0 : input.slots()[c_sweep], state.env);
     const Bend b = bend(inflect16(slot(c_inflect)), formant16(formant, slot(c_range)));
-    const bool snap = !state.started || input.reduced_motion;
+    const bool snap = !state.started || input.reducedMotion();
     const i32 kf = cz::ease_rate(dt, tau_front), kr = cz::ease_rate(dt, tau_row);
     if (!snap)  // each slot eases toward the one in front; the cycle each column is in follows straight through
         for (u32 j = history - 1; j > 0; --j)
@@ -75,7 +75,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         const i32 y_q2 = (206 - static_cast<i32>(j) * 34 - static_cast<i32>(piece) * 6) * 4;
         // Outlines need more light to read than filled tops.
         const u32 shade = grey((hollow ? 150 : 110) + static_cast<i32>(piece) * (hollow ? 12 : 18) - 14 * static_cast<i32>(j));
-        const opxy::draw::Paint paint = hollow ? opxy::draw::stroke : opxy::draw::fill_and_stroke;
+        const opxy::draw::Paint paint = hollow ? opxy::draw::Paint::stroke : opxy::draw::Paint::fill_and_stroke;
         const u32 want = shown ? (shade | static_cast<u32>(hollow) << 4) : 0xffu;
         if (state.started && want == state.drawn[n]) continue;
         if (shown) opxy::draw::place(frame, n, x_q2 * (unit / 4), y_q2 * (unit / 4), 512, shade, paint);

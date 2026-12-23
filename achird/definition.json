@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "achird",
   "name": "Achird",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "balance",
@@ -23,7 +25,10 @@
         "minimum": -1,
         "maximum": 1
       },
-      "display": "bipolar"
+      "slot": 1,
+      "unit": "percent",
+      "caption": "valueWithUnit",
+      "sign": "always"
     },
     {
       "id": "fold",
@@ -34,7 +39,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "sweep",
@@ -45,7 +52,10 @@
         "minimum": -1,
         "maximum": 1
       },
-      "display": "bipolar"
+      "slot": 3,
+      "unit": "percent",
+      "caption": "valueWithUnit",
+      "sign": "always"
     }
   ],
   "presets": {
@@ -137,5 +147,30 @@
       "texts": 0,
       "palette": 16
     }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "tilt",
+        false,
+        []
+      ],
+      [
+        "balance",
+        false,
+        []
+      ],
+      [
+        "fold",
+        false,
+        []
+      ],
+      [
+        "sweep",
+        false,
+        []
+      ]
+    ],
+    "shift": []
   }
 }

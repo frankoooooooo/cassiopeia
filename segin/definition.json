@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "segin",
   "name": "Segin",
   "parameters": [
@@ -12,7 +12,10 @@
         "minimum": 150,
         "maximum": 4040
       },
-      "display": "ratio"
+      "slot": 0,
+      "unit": "ratio",
+      "caption": "valueWithUnit",
+      "precision": 1
     },
     {
       "id": "decay",
@@ -23,26 +26,54 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "pulses",
       "label": "Pulses",
       "default": 0.3125,
-      "display": "enum",
       "mapping": {
         "kind": "enum",
         "labels": [
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8"
+          {
+            "id": "choice0",
+            "label": "1"
+          },
+          {
+            "id": "choice1",
+            "label": "2"
+          },
+          {
+            "id": "choice2",
+            "label": "3"
+          },
+          {
+            "id": "choice3",
+            "label": "4"
+          },
+          {
+            "id": "choice4",
+            "label": "5"
+          },
+          {
+            "id": "choice5",
+            "label": "6"
+          },
+          {
+            "id": "choice6",
+            "label": "7"
+          },
+          {
+            "id": "choice7",
+            "label": "8"
+          }
         ]
-      }
+      },
+      "slot": 2,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "sweep",
@@ -53,7 +84,10 @@
         "minimum": -1,
         "maximum": 1
       },
-      "display": "bipolar"
+      "slot": 3,
+      "unit": "percent",
+      "caption": "valueWithUnit",
+      "sign": "always"
     }
   ],
   "presets": {
@@ -145,5 +179,39 @@
       "texts": 0,
       "palette": 16
     }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "formant",
+        false,
+        []
+      ],
+      [
+        "decay",
+        false,
+        []
+      ],
+      [
+        "pulses",
+        false,
+        [
+          "choice0",
+          "choice1",
+          "choice2",
+          "choice3",
+          "choice4",
+          "choice5",
+          "choice6",
+          "choice7"
+        ]
+      ],
+      [
+        "sweep",
+        false,
+        []
+      ]
+    ],
+    "shift": []
   }
 }

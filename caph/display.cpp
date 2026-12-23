@@ -29,25 +29,25 @@ inline void display_reset(DisplayState& state) {
     state.env = 0;
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     using namespace screen;
     using opxy::draw::clamp;
-    const i32 dt = clamp(input.elapsed, 0, 102);
+    const i32 dt = clamp(input.elapsed(), 0, 102);
     state.notes.update(input);
-    if (!state.started) state.serial = input.note_serial;
-    if (input.note_serial != state.serial) {
-        state.serial = input.note_serial;
-        if (!input.reduced_motion) { state.env = opxy::q31::maximum; state.offset = 0; }
+    if (!state.started) state.serial = input.noteSerial();
+    if (input.noteSerial() != state.serial) {
+        state.serial = input.noteSerial();
+        if (!input.reducedMotion()) { state.env = opxy::q31::maximum; state.offset = 0; }
     }
     state.env -= (state.env >> 9) * dt;
     if (state.env < 0) state.env = 0;
 
-    const i32 detune = input.slots[c_detune] < 0 ? 0 : input.slots[c_detune] >> 16;  // Q15
-    const bool sounding = input.held_notes != 0 && input.held_notes <= 128;
+    const i32 detune = input.slots()[c_detune] < 0 ? 0 : input.slots()[c_detune] >> 16;  // Q15
+    const bool sounding = input.heldNotes().valueOr(opxy::draw::notes_unavailable) != 0 && input.heldNotes().valueOr(opxy::draw::notes_unavailable) <= 128;
     // The beat: up to 3 cycles a second at 35 cents (three quarters of a 220 Hz note's), only while notes
     // sound.
     // At rest the halves ease back together (the shorter way round), so the split means beating now.
-    if (sounding && !input.reduced_motion) state.offset += static_cast<u32>(detune) * 3u * static_cast<u32>(dt) * 128u;
+    if (sounding && !input.reducedMotion()) state.offset += static_cast<u32>(detune) * 3u * static_cast<u32>(dt) * 128u;
     else {
         // Back together over ~0.25 s, then exactly together (an exponential alone takes seconds to stop).
         const i32 lead = static_cast<i32>(state.offset);
@@ -66,9 +66,9 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     opxy::draw::header(frame, c_detune, cents);
 
     // The front row now.
-    const i32 shape = cz::swept(input.slots[c_shape] < 0 ? 0 : input.slots[c_shape] >> 16, input.slots[c_sweep] < 0 ? 0 : input.slots[c_sweep], state.env);
-    const u32 d = duty16(input.slots[c_width] < 0 ? 0 : input.slots[c_width] >> 16);
-    const bool snap = !state.started || input.reduced_motion;
+    const i32 shape = cz::swept(input.slots()[c_shape] < 0 ? 0 : input.slots()[c_shape] >> 16, input.slots()[c_sweep] < 0 ? 0 : input.slots()[c_sweep], state.env);
+    const u32 d = duty16(input.slots()[c_width] < 0 ? 0 : input.slots()[c_width] >> 16);
+    const bool snap = !state.started || input.reducedMotion();
     const i32 kf = cz::ease_rate(dt, tau_front), kr = cz::ease_rate(dt, tau_row);
     if (!snap)  // each row eases toward the one in front, back row first
         for (u32 j = rows - 1; j > 0; --j)
@@ -96,7 +96,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         const u32 shade = static_cast<u32>(clamp(((lum - 30) * 2) / 27, 0, 15));
         const u32 want = static_cast<u32>(y_q2 >> 2) | shade << 16;
         if (state.started && want == state.drawn[n]) continue;
-        opxy::draw::place(frame, n, x_q2 * (unit / 4), y_q2 * (unit / 4), unit, shade, opxy::draw::fill_and_stroke);
+        opxy::draw::place(frame, n, x_q2 * (unit / 4), y_q2 * (unit / 4), unit, shade, opxy::draw::Paint::fill_and_stroke);
         state.drawn[n] = want;
         --left;
         if (state.started && !left) state.cursor = (n + 1) % halves;

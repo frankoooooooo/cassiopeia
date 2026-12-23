@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.10",
+  "sdk": "^2.0",
   "kind": "synth",
   "description": "Vector phaseshaping: tunable formants, from vowel-like tones to hard-sync-style leads, shaped by Formant, Inflect and Range.",
   "presets": "presets"

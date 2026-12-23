@@ -38,15 +38,15 @@ inline void display_reset(DisplayState& state) {
     for (u32 i = 0; i < cols; ++i) { state.calm[i] = 0; state.energy[i] = 0; }
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     using namespace screen;
     using opxy::draw::clamp;
-    const i32 dt = clamp(input.elapsed, 0, 102);
-    const auto slot = [&](u32 c) { return input.slots[c] < 0 ? 0 : input.slots[c] >> 16; };
+    const i32 dt = clamp(input.elapsed(), 0, 102);
+    const auto slot = [&](u32 c) { return input.slots()[c] < 0 ? 0 : input.slots()[c] >> 16; };
     state.notes.update(input);
-    if (!state.started) state.serial = input.note_serial;
+    if (!state.started) state.serial = input.noteSerial();
     // A note, the first frame, or a new Excite choice strikes the ring, so the knob shows its shape.
-    const u32 kind = cz::choice(input.slots[c_excite], excite_count);
+    const u32 kind = cz::choice(input.slots()[c_excite], excite_count);
     if (!state.started || kind != state.shown) {
         excite(state.ring, kind);
         Ring pose;
@@ -55,17 +55,17 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         for (u32 i = 0; i < masses; ++i) state.pose[i] = pose.x[i];
     }
     state.shown = kind;
-    if (input.note_serial != state.serial) {
-        state.serial = input.note_serial;
+    if (input.noteSerial() != state.serial) {
+        state.serial = input.noteSerial();
         excite(state.ring, kind);
-        if (!input.reduced_motion) state.env = opxy::q31::maximum;
+        if (!input.reducedMotion()) state.env = opxy::q31::maximum;
     }
     // Step the ring as the voice does: the same stiffness (swept), damping and rate.
-    if (input.reduced_motion) state.due = 0;
+    if (input.reducedMotion()) state.due = 0;
     else state.due += dt * steps_per_second;
     for (u32 guard = 0; state.due >= 1024 && guard < 80; ++guard) {
         state.due -= 1024;
-        const i32 stiff = cz::swept(slot(c_stiff), input.slots[c_sweep] < 0 ? 0 : input.slots[c_sweep], state.env);
+        const i32 stiff = cz::swept(slot(c_stiff), input.slots()[c_sweep] < 0 ? 0 : input.slots()[c_sweep], state.env);
         step(state.ring, stiffness(stiff), keep(slot(c_damping)));
         state.env = opxy::q31::multiply(state.env, cz::sweep_decay);
     }
@@ -76,13 +76,13 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     for (u32 i = 0; i < masses; ++i) { const i32 a = state.ring.x[i] < 0 ? -state.ring.x[i] : state.ring.x[i]; peak = a > peak ? a : peak; }
     const i32 want_gain = clamp((22000 * 256) / peak, 256, 512);  // 1..2x
     state.gain += ((want_gain - state.gain) * dt) >> 8;
-    const bool held = input.held_notes != 0 && input.held_notes <= 128;
+    const bool held = input.heldNotes().valueOr(opxy::draw::notes_unavailable) != 0 && input.heldNotes().valueOr(opxy::draw::notes_unavailable) <= 128;
     const i32 want_mix = !held && peak < 1600 ? 32767 : 0;
-    state.rest_mix = input.reduced_motion ? want_mix : state.rest_mix + (((want_mix - state.rest_mix) >> 4) * dt >> 4);  // ~0.25 s, so it rests within ~3 s of release
+    state.rest_mix = input.reducedMotion() ? want_mix : state.rest_mix + (((want_mix - state.rest_mix) >> 4) * dt >> 4);  // ~0.25 s, so it rests within ~3 s of release
     Ring pose;
     for (u32 i = 0; i < masses; ++i) pose.x[i] = state.pose[i];
     const u32 mass = 0x08000000u;  // one mass along the ring, as a scan phase
-    const bool snap = !state.started || input.reduced_motion;
+    const bool snap = !state.started || input.reducedMotion();
     const i32 kf = cz::ease_rate(dt, tau_front);
     for (u32 i = 0; i < cols; ++i) {
         const u32 at = (2 * i + 1) * (0x80000000u / cols);  // each column's centre round the ring
@@ -90,7 +90,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         const i32 ring = (scan(state.ring, at - mass) + 2 * scan(state.ring, at) + scan(state.ring, at + mass)) >> 2;
         const i32 target = clamp(((ring * state.gain) >> 8) + ((((scan(pose, at) * 14746) >> 15) * state.rest_mix) >> 15), -32767, 32767);
         // Ease toward it over about 0.1 s (a frame's step is dt / 104 of the way).
-        state.calm[i] = static_cast<opxy::i16>(!state.started || input.reduced_motion ? target : state.calm[i] + (((target - state.calm[i]) * clamp(dt * 10, 0, 1024)) >> 10));
+        state.calm[i] = static_cast<opxy::i16>(!state.started || input.reducedMotion() ? target : state.calm[i] + (((target - state.calm[i]) * clamp(dt * 10, 0, 1024)) >> 10));
         state.cv[0][i] = static_cast<opxy::i16>(snap ? state.calm[i] : cz::ease(state.cv[0][i], state.calm[i], kf));
         // Motion: the ring's speed here (velocities, averaged the same way), into a follower that rises at
         // once and falls over about 0.4 s; it swells the cell 0.7x .. 1.15x.
@@ -103,7 +103,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         const i32 size = 717 + ((state.energy[i] * 461) >> 15);
         state.cs[0][i] = static_cast<opxy::u16>(snap ? size : cz::ease(state.cs[0][i], size, kf));
     }
-    if (!state.started || input.reduced_motion) {
+    if (!state.started || input.reducedMotion()) {
         for (u32 j = 1; j < rows; ++j)
             for (u32 i = 0; i < cols; ++i) { state.cv[j][i] = state.cv[0][i]; state.cs[j][i] = state.cs[0][i]; }
     } else {  // each row eases toward the one in front (the front row already eases, through calm[])
@@ -126,7 +126,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         const u32 shade = static_cast<u32>(clamp(((lum - 30) * 2) / 27, 0, 15));
         const u32 want = static_cast<u32>((y_q2 >> 2) & 0xffff) | static_cast<u32>(scale >> 5) << 16 | shade << 24;  // whole pixels
         if (state.started && want == state.drawn[n]) continue;
-        opxy::draw::place(frame, n, x_q2 * (unit / 4), y_q2 * (unit / 4), scale, shade, opxy::draw::fill_and_stroke);
+        opxy::draw::place(frame, n, x_q2 * (unit / 4), y_q2 * (unit / 4), scale, shade, opxy::draw::Paint::fill_and_stroke);
         state.drawn[n] = want;
         --left;
         if (state.started && !left) state.cursor = (n + 1) % cells;

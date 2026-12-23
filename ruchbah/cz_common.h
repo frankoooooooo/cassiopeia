@@ -1,7 +1,7 @@
 #pragma once
 // Shared by every Cassiopeia engine; tools/sync_common.sh copies it into each folder.
-#include <opxy/audio.hpp>
-#include <opxy/q31.hpp>
+#include <opxy/hardware/AudioFormat.hpp>
+#include <opxy/math/Q31.hpp>
 
 namespace cz {
 using opxy::i32;

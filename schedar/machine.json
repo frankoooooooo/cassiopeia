@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.10",
+  "sdk": "^2.0",
   "kind": "synth",
   "description": "Phase distortion after the Casio CZ: simple and clean, eight waves from round sines to brassy saws and resonant sweeps, shaped by Warp, Width and Sweep.",
   "presets": "presets"

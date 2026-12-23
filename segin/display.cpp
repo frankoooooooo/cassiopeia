@@ -44,16 +44,16 @@ inline void display_reset(DisplayState& state) {
     state.env = 0;
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     using namespace screen;
     using opxy::draw::clamp;
-    const i32 dt = clamp(input.elapsed, 0, 102);
-    const auto slot = [&](u32 c) { return input.slots[c] < 0 ? 0 : input.slots[c] >> 16; };
+    const i32 dt = clamp(input.elapsed(), 0, 102);
+    const auto slot = [&](u32 c) { return input.slots()[c] < 0 ? 0 : input.slots()[c] >> 16; };
     state.notes.update(input);
-    if (!state.started) state.serial = input.note_serial;
-    if (input.note_serial != state.serial) {
-        state.serial = input.note_serial;
-        if (!input.reduced_motion) state.env = opxy::q31::maximum;
+    if (!state.started) state.serial = input.noteSerial();
+    if (input.noteSerial() != state.serial) {
+        state.serial = input.noteSerial();
+        if (!input.reducedMotion()) state.env = opxy::q31::maximum;
     }
     state.env -= (state.env >> 9) * dt;
     if (state.env < 0) state.env = 0;
@@ -63,10 +63,10 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     opxy::draw::header(frame, c_formant, hz);
 
     // The front row: pulses per cycle R = formant / nominal note (at least one), in Q8.
-    const i32 formant = cz::swept(slot(c_formant), input.slots[c_sweep] < 0 ? 0 : input.slots[c_sweep], state.env);
+    const i32 formant = cz::swept(slot(c_formant), input.slots()[c_sweep] < 0 ? 0 : input.slots()[c_sweep], state.env);
     u32 ratio = (formant_hz(formant) << 8) / nominal_hz;
     if (ratio < 256) ratio = 256;
-    const u32 pulses = 1 + cz::choice(input.slots[c_pulses], max_pulses);
+    const u32 pulses = 1 + cz::choice(input.slots()[c_pulses], max_pulses);
     const i32 keep = decay_keep(slot(c_decay));
     opxy::i16 old[cols];
     for (u32 i = 0; i < cols; ++i) old[i] = state.cv[0][i];
@@ -81,7 +81,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         state.lead[0][i] = n != last_n;
         last_n = n;
     }
-    if (!state.started || input.reduced_motion) {
+    if (!state.started || input.reducedMotion()) {
         for (u32 j = 1; j < rows; ++j)
             for (u32 i = 0; i < cols; ++i) { state.cv[j][i] = state.cv[0][i]; state.lead[j][i] = state.lead[0][i]; }
     } else {
@@ -106,7 +106,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         const i32 lum = floor ? 58 - 3 * static_cast<i32>(j)
                       : state.lead[j][i] ? 222 - 7 * static_cast<i32>(j) : 90 + ((110 * v) >> 15) - 7 * static_cast<i32>(j);
         const u32 shade = static_cast<u32>(clamp(((lum - 30) * 2) / 27, 0, 15));
-        const opxy::draw::Paint paint = floor ? opxy::draw::stroke : opxy::draw::fill_and_stroke;
+        const opxy::draw::Paint paint = floor ? opxy::draw::Paint::stroke : opxy::draw::Paint::fill_and_stroke;
         const u32 want = static_cast<u32>((y_q2 >> 2) & 0xffff) | shade << 16 | static_cast<u32>(paint) << 20;  // whole pixels
         if (state.started && want == state.drawn[n]) continue;
         opxy::draw::place(frame, n, x_q2 * (unit / 4), y_q2 * (unit / 4), unit, shade, paint);

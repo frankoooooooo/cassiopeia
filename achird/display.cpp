@@ -27,24 +27,24 @@ inline void display_reset(DisplayState& state) {
     state.env = 0;
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     using namespace screen;
     using opxy::draw::clamp;
-    const i32 dt = clamp(input.elapsed, 0, 102);
-    const auto slot = [&](u32 c) { return input.slots[c] < 0 ? 0 : input.slots[c] >> 16; };
+    const i32 dt = clamp(input.elapsed(), 0, 102);
+    const auto slot = [&](u32 c) { return input.slots()[c] < 0 ? 0 : input.slots()[c] >> 16; };
     state.notes.update(input);
-    if (!state.started) state.serial = input.note_serial;
-    if (input.note_serial != state.serial) {
-        state.serial = input.note_serial;
-        if (!input.reduced_motion) state.env = opxy::q31::maximum;
+    if (!state.started) state.serial = input.noteSerial();
+    if (input.noteSerial() != state.serial) {
+        state.serial = input.noteSerial();
+        if (!input.reducedMotion()) state.env = opxy::q31::maximum;
     }
     state.env -= (state.env >> 9) * dt;
     if (state.env < 0) state.env = 0;
 
-    const i32 tilt = cz::swept(slot(c_tilt), input.slots[c_sweep] < 0 ? 0 : input.slots[c_sweep], state.env);
+    const i32 tilt = cz::swept(slot(c_tilt), input.slots()[c_sweep] < 0 ? 0 : input.slots()[c_sweep], state.env);
     i32 target[cols];
     levels(target, tilt, slot(c_balance), slot(c_fold), 0);
-    if (!state.started || input.reduced_motion) {
+    if (!state.started || input.reducedMotion()) {
         for (u32 j = 0; j < rows; ++j)
             for (u32 i = 0; i < cols; ++i) state.lv[j][i] = target[i];
     } else {  // each row eases toward the one in front; the front row toward the voice's step levels
@@ -67,7 +67,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
             const u32 shade = static_cast<u32>(clamp(((lum - 30) * 2) / 27, 0, 15));
             want = static_cast<u32>((y_q2 >> 2) & 0xffff) | shade << 16 | 1u << 31;  // whole pixels
             if (state.started && want == state.drawn[n]) continue;
-            opxy::draw::place(frame, n, cx_q2 * (unit / 4), y_q2 * (unit / 4), unit, shade, opxy::draw::fill_and_stroke);
+            opxy::draw::place(frame, n, cx_q2 * (unit / 4), y_q2 * (unit / 4), unit, shade, opxy::draw::Paint::fill_and_stroke);
         } else {  // the riser up from the lower of this level and the column before's, at the cell's front-left corner
             const i32 prev = state.lv[j][(i + cols - 1) % cols];
             const i32 low = v < prev ? v : prev, rise_q2 = (((v > prev ? v - prev : prev - v) * height_px * 4) >> 15);
@@ -80,7 +80,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
             want = hidden ? 0x7fffffffu : static_cast<u32>((y_q2 >> 2) & 0xffff) | static_cast<u32>(scale >> 3) << 16 | shade << 26;
             if (state.started && want == state.drawn[n]) continue;
             if (hidden) opxy::draw::hide(frame, n);
-            else opxy::draw::place(frame, n, (cx_q2 - 66) * (unit / 4), y_q2 * (unit / 4), clamp(scale, 32, 2 * unit), shade, opxy::draw::fill_and_stroke);
+            else opxy::draw::place(frame, n, (cx_q2 - 66) * (unit / 4), y_q2 * (unit / 4), clamp(scale, 32, 2 * unit), shade, opxy::draw::Paint::fill_and_stroke);
         }
         state.drawn[n] = want;
         --left;

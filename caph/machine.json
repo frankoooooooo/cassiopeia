@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.10",
+  "sdk": "^2.0",
   "kind": "synth",
   "description": "Virtual analogue: a gritty pair of detuned oscillators that morph from triangle to pulse to saw and beat against each other, for rich leads and complex pads.",
   "presets": "presets"

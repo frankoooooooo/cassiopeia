@@ -23,10 +23,10 @@ const i32 tau_row = 143;                        // Q10 seconds: each row eases t
 inline i32 cosine_at(u32 g16) { return cz::sine((g16 << 16) + 0x40000000u); }
 
 // The front row now: 17 column edges (Q16 phase) → each cell's centre, width scale and height.
-inline void front_row(DisplayState& s, const opxy::draw::Input& in) {
-    const i32 amount = in.slots[c_amount] < 0 ? 0 : in.slots[c_amount] >> 16;
-    const u32 wave = cz::choice(in.slots[c_wave], wave_count);
-    const u32 au = static_cast<u32>(cz::swept(amount, in.slots[c_sweep] < 0 ? 0 : in.slots[c_sweep], s.env));
+inline void front_row(DisplayState& s, const opxy::SynthScreenInput& in) {
+    const i32 amount = in.slots()[c_amount] < 0 ? 0 : in.slots()[c_amount] >> 16;
+    const u32 wave = cz::choice(in.slots()[c_wave], wave_count);
+    const u32 au = static_cast<u32>(cz::swept(amount, in.slots()[c_sweep] < 0 ? 0 : in.slots()[c_sweep], s.env));
     u32 edge[cols + 1];
     i32 height[cols];
     if (is_mapped(wave)) {
@@ -64,7 +64,7 @@ inline void front_row(DisplayState& s, const opxy::draw::Input& in) {
         for (u32 i = 0; i < cols; ++i) height[i] = unmapped_sample(wave, au, (edge[i] + edge[i + 1]) >> 1);
     }
     // Width: the cycle runs in (1 − 0.9·width) of the period, so every edge moves left of the gap.
-    const u32 keep = 65536u - ((static_cast<u32>(in.slots[c_width] < 0 ? 0 : in.slots[c_width] >> 16) * 58982u) >> 15);
+    const u32 keep = 65536u - ((static_cast<u32>(in.slots()[c_width] < 0 ? 0 : in.slots()[c_width] >> 16) * 58982u) >> 15);
     for (u32 i = 0; i < cols; ++i) {
         const u32 a = ((edge[i] >> 1) * (keep >> 1)) >> 14, b = ((edge[i + 1] >> 1) * (keep >> 1)) >> 14;
         const i32 centre_q2 = left_px * 4 + static_cast<i32>(((a + b) * span_px * 2) >> 16);
@@ -87,15 +87,15 @@ inline void display_reset(DisplayState& state) {
     state.env = 0;
 }
 
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     using namespace screen;
     using opxy::draw::clamp;
-    const i32 dt = clamp(input.elapsed, 0, 102);
+    const i32 dt = clamp(input.elapsed(), 0, 102);
     state.notes.update(input);
-    if (!state.started) state.serial = input.note_serial;
-    if (input.note_serial != state.serial) {
-        state.serial = input.note_serial;
-        if (!input.reduced_motion) state.env = opxy::q31::maximum;
+    if (!state.started) state.serial = input.noteSerial();
+    if (input.noteSerial() != state.serial) {
+        state.serial = input.noteSerial();
+        if (!input.reducedMotion()) state.env = opxy::q31::maximum;
     }
     state.env -= (state.env >> 9) * dt;  // exp(−t / 0.5 s), per frame
     if (state.env < 0) state.env = 0;
@@ -106,7 +106,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     opxy::u16 os[cols];
     for (u32 i = 0; i < cols; ++i) { ox[i] = state.cx[0][i]; os[i] = state.cs[0][i]; ov[i] = state.cv[0][i]; }
     front_row(state, input);
-    if (!state.started || input.reduced_motion) {  // every row shows now
+    if (!state.started || input.reducedMotion()) {  // every row shows now
         for (u32 j = 1; j < rows; ++j)
             for (u32 i = 0; i < cols; ++i) { state.cx[j][i] = state.cx[0][i]; state.cs[j][i] = state.cs[0][i]; state.cv[j][i] = state.cv[0][i]; }
     } else {
@@ -135,7 +135,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         const u32 shade = static_cast<u32>(clamp(((lum - 30) * 2) / 27, 0, 15));
         const u32 want = pack(x_q2 >> 2, y_q2 >> 2, state.cs[j][i], shade);
         if (state.started && want == state.drawn[n]) continue;
-        opxy::draw::place(frame, n, x_q2 * (unit / 4), y_q2 * (unit / 4), state.cs[j][i], shade, opxy::draw::fill_and_stroke);
+        opxy::draw::place(frame, n, x_q2 * (unit / 4), y_q2 * (unit / 4), state.cs[j][i], shade, opxy::draw::Paint::fill_and_stroke);
         state.drawn[n] = want;
         --left;
         if (state.started && !left) state.cursor = (n + 1) % cells;
